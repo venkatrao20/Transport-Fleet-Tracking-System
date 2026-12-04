@@ -1,17 +1,9 @@
-databases:
-  - name: rsr-fleet-db
-    databaseName: rsr_fleet
-    user: rsr_admin
-    plan: free
-    region: singapore
-    postgresMajorVersion: 17
-
 services:
   - type: web
     name: rsr-fleet-api
     runtime: node
     plan: free
-    region: singapore
+    region: oregon
     rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
@@ -21,7 +13,7 @@ services:
         value: production
       - key: DATABASE_URL
         fromDatabase:
-          name: rsr-fleet-db
+          name: AVCA
           property: connectionString
       - key: JWT_SECRET
         generateValue: true

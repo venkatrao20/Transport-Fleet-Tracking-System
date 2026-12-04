@@ -68,12 +68,13 @@ The interface includes a saved light/dark theme, responsive navigation, reduced-
 ## Deploy to Render
 
 1. Push this repository to GitHub.
-2. In Render, choose **New → Blueprint**, connect `venkatrao20/Transport-Fleet-Tracking-System`, and select `render.yaml`.
-3. Review and apply the blueprint. It creates a PostgreSQL database, API service, and static frontend.
-4. Wait for both services to finish deploying. The frontend URL is `https://rsr-fleet-web.onrender.com`.
-5. View the generated seed passwords in the API service's environment settings and share them only with the intended account holders.
+2. Ensure your Render workspace has the `AVCA` PostgreSQL resource, or change the `DATABASE_URL` reference in `render.yaml` to a database you control.
+3. In Render, choose **New → Blueprint**, connect `venkatrao20/Transport-Fleet-Tracking-System`, and select `render.yaml`.
+4. Review and apply the blueprint. It creates an API service and static frontend; the API stores its tables in the dedicated `rsr_fleet` schema of the referenced database.
+5. Wait for both services to finish deploying. The frontend URL is `https://rsr-fleet-web.onrender.com`.
+6. View the generated seed passwords in the API service's environment settings and share them only with the intended account holders.
 
-The Render free PostgreSQL plan may have plan-specific retention limits. Review Render's current database terms before relying on it for real fleet records.
+Render free services spin down when idle, and free Postgres databases expire after 30 days. Review Render's current plan terms before relying on free resources for real fleet records.
 
 ## RFID simulation
 

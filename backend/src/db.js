@@ -7,12 +7,14 @@ import bcrypt from 'bcryptjs'
 const { Pool } = pg
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  options: '-c search_path=rsr_fleet,public',
   ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false,
 })
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export async function initializeDatabase() {
+  await pool.query('CREATE SCHEMA IF NOT EXISTS rsr_fleet')
   const schema = await fs.readFile(path.join(__dirname, '../sql/schema.sql'), 'utf8')
   await pool.query(schema)
 
