@@ -1,0 +1,83 @@
+CREATE TABLE IF NOT EXISTS users (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(180) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'SECURITY'
+    CHECK (role IN ('SUPER_ADMIN','ADMIN','TRANSPORT','SECURITY','VIEWER')),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check
+  CHECK (role IN ('SUPER_ADMIN','ADMIN','TRANSPORT','SECURITY','VIEWER'));
+
+CREATE TABLE IF NOT EXISTS vehicles (
+  id BIGSERIAL PRIMARY KEY,
+  registration_number VARCHAR(20) UNIQUE NOT NULL,
+  vehicle_type VARCHAR(20) NOT NULL CHECK (vehicle_type IN ('CAR','BIKE','BUS')),
+  ownership_type VARCHAR(20) NOT NULL CHECK (ownership_type IN ('COLLEGE','FACULTY')),
+  display_name VARCHAR(140),
+  owner_name VARCHAR(140),
+  department VARCHAR(140),
+  phone VARCHAR(25),
+  tag_type VARCHAR(20) NOT NULL DEFAULT 'UHF' CHECK (tag_type IN ('FASTAG','UHF')),
+  is_inside BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS rfid_tags (
+  id BIGSERIAL PRIMARY KEY,
+  vehicle_id BIGINT REFERENCES vehicles(id) ON DELETE SET NULL,
+  epc VARCHAR(100) UNIQUE NOT NULL,
+  tag_type VARCHAR(20) NOT NULL CHECK (tag_type IN ('FASTAG','UHF')),
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INACTIVE','LOST')),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS readers (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  reader_code VARCHAR(50) UNIQUE NOT NULL,
+  gate_name VARCHAR(100) NOT NULL,
+  direction VARCHAR(10) NOT NULL CHECK (direction IN ('ENTRY','EXIT','BOTH')),
+  status VARCHAR(20) NOT NULL DEFAULT 'OFFLINE' CHECK (status IN ('ONLINE','OFFLINE','MAINTENANCE')),
+  last_seen TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS movement_events (
+  id BIGSERIAL PRIMARY KEY,
+  vehicle_id BIGINT REFERENCES vehicles(id) ON DELETE SET NULL,
+  tag_epc VARCHAR(100) NOT NULL,
+  reader_id BIGINT REFERENCES readers(id) ON DELETE SET NULL,
+  direction VARCHAR(10) NOT NULL CHECK (direction IN ('ENTRY','EXIT')),
+  gate_name VARCHAR(100) NOT NULL DEFAULT 'Main Gate',
+  event_status VARCHAR(20) NOT NULL DEFAULT 'VERIFIED'
+    CHECK (event_status IN ('VERIFIED','UNKNOWN','DUPLICATE','REJECTED')),
+  source VARCHAR(20) NOT NULL DEFAULT 'SIMULATOR',
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(80),
+  entity_id VARCHAR(80),
+  details JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_vehicles_registration ON vehicles(registration_number);
+CREATE INDEX IF NOT EXISTS idx_tags_epc ON rfid_tags(epc);
+CREATE INDEX IF NOT EXISTS idx_events_occurred_at ON movement_events(occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_events_vehicle ON movement_events(vehicle_id);
+CREATE INDEX IF NOT EXISTS idx_events_status ON movement_events(event_status);

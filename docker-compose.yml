@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rsr-fleet-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rsr_fleet
+      POSTGRES_USER: rsr_admin
+      POSTGRES_PASSWORD: rsr_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - rsr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rsr_admin -d rsr_fleet"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: ./backend
+    container_name: rsr-fleet-api
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgres://rsr_admin:rsr_dev_password@postgres:5432/rsr_fleet
+      JWT_SECRET: change_this_development_secret_before_production
+      CLIENT_ORIGIN: http://localhost:5173
+      ADMIN_NAME: System Administrator
+      ADMIN_EMAIL: admin@rsrtechnologies.com
+      ADMIN_PASSWORD: Admin@123
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: rsr-fleet-web
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  rsr_pgdata:
